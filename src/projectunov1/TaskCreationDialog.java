@@ -9,8 +9,13 @@ import java.time.format.DateTimeParseException;
 import java.util.Map;
 
 import javax.swing.*;
+/*
+ * Was originally going to make a seperate panel for task creation but followed alex's route and made it a dialog aswell
+ * Going to have to make a seperate one for editing task aswell
+ */
 
 public final class TaskCreationDialog extends JDialog {
+	JButton create;
 
     private static final long serialVersionUID = 1L;
 
@@ -46,10 +51,7 @@ public final class TaskCreationDialog extends JDialog {
         }
     }
 
-    public static Tasks showDialog(
-            JFrame owner,
-            int currentUserId,
-            String initialTitle) {
+    public static Tasks showDialog(JFrame owner, int currentUserId, String initialTitle) {
 
         Map<Integer, String> users;
 
@@ -73,19 +75,13 @@ public final class TaskCreationDialog extends JDialog {
             return null;
         }
 
-        TaskCreationDialog dialog = new TaskCreationDialog(
-            owner, currentUserId, initialTitle, users
-        );
+        TaskCreationDialog dialog = new TaskCreationDialog(owner, currentUserId, initialTitle, users, null);
 
         dialog.setVisible(true);
         return dialog.result;
     }
 
-    private TaskCreationDialog(
-            JFrame owner,
-            int currentUserId,
-            String initialTitle,
-            Map<Integer, String> users) {
+    private TaskCreationDialog(JFrame owner,int currentUserId, String initialTitle,Map<Integer, String> users, Tasks taskToEdit) {
 
         super(owner, "Create task", true);
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
@@ -126,7 +122,13 @@ public final class TaskCreationDialog extends JDialog {
         addRow(form, 4, "Due date", hasDueDate);
         addRow(form, 5, "YYYY-MM-DD", dueDate);
 
-        JButton create = new JButton("Create task");
+        create = new JButton("Create task");
+     // Edit mode: save changes to the existing task.
+        if (taskToEdit != null) {
+            fillEditFields(taskToEdit);
+        }
+
+        // Your existing int id = DatabaseConnection.addTask(...) goes here.
         JButton cancel = new JButton("Cancel");
 
         JPanel buttons = new JPanel();
@@ -147,6 +149,7 @@ public final class TaskCreationDialog extends JDialog {
         );
 
         create.addActionListener(e -> {
+        	// check for valid title, valid date if due date is selected, and valid assignee
             if (title.getText().trim().isEmpty()) {
                 showError("Enter a task title.");
                 title.requestFocusInWindow();
@@ -161,7 +164,7 @@ public final class TaskCreationDialog extends JDialog {
                 } catch (DateTimeParseException ex) {
                     showError(
                         "Enter a valid due date in YYYY-MM-DD format, " +
-                        "such as 2026-12-25."
+                        "such as 2026-11-07."
                     );
                     dueDate.requestFocusInWindow();
                     return;
@@ -184,6 +187,27 @@ public final class TaskCreationDialog extends JDialog {
                 currentUserId,
                 selected.id
             );
+            if (taskToEdit != null) {
+            	task.setId(taskToEdit.getId());
+                try {
+                    boolean updated = DatabaseConnection.updateTask(task, currentUserId);
+
+                    if (!updated) {
+                        showError("This task could not be updated.");
+                        return;
+                    }
+                } catch (java.sql.SQLException ex) {
+                    showError("Could not save changes: " + ex.getMessage());
+                    return;
+                }
+
+                task.setId(taskToEdit.getId());
+                task.setCreatedBy(taskToEdit.getCreatedBy());
+                task.setCompleted(taskToEdit.isCompleted());
+                result = task;
+                dispose();
+                return;
+            }
 
             int id = DatabaseConnection.addTask(
                 task.getTitle(),
@@ -222,11 +246,7 @@ public final class TaskCreationDialog extends JDialog {
         );
     }
 
-    private static void addRow(
-            JPanel panel,
-            int row,
-            String text,
-            JComponent input) {
+    private static void addRow(JPanel panel, int row,String text,JComponent input) {
 
         GridBagConstraints c = new GridBagConstraints();
 
@@ -244,5 +264,41 @@ public final class TaskCreationDialog extends JDialog {
         c.fill = GridBagConstraints.HORIZONTAL;
 
         panel.add(input, c);
+    }
+    private void fillEditFields(Tasks task) {
+        setTitle("Edit task");
+        create.setText("Save Changes");
+
+        title.setText(task.getTitle());
+        description.setText(task.getDescription());
+        priority.setSelectedIndex(task.getPriority());
+
+        LocalDate date = task.getDueDate();
+        hasDueDate.setSelected(date != null);
+        dueDate.setEnabled(date != null);
+        dueDate.setText(date == null ? LocalDate.now().toString() : date.toString());
+
+        assignee.setSelectedIndex(-1);
+        for (int i = 0; i < assignee.getItemCount(); i++) {
+            if (assignee.getItemAt(i).id == task.getAssignedTo()) {
+                assignee.setSelectedIndex(i);
+                break;
+            }
+        }
+    }
+    
+    // adding edit tasks method
+    public static Tasks showEditDialog(JFrame owner, int currentUserId, Tasks taskToEdit) {
+        try {
+            TaskCreationDialog dialog = new TaskCreationDialog(
+                    owner, currentUserId, taskToEdit.getTitle(),
+                    DatabaseConnection.getUsers(), taskToEdit);
+            dialog.setVisible(true);
+            return dialog.result;
+        } catch (java.sql.SQLException ex) {
+            JOptionPane.showMessageDialog(owner, "Could not load users.",
+                    "Edit task", JOptionPane.ERROR_MESSAGE);
+            return null;
+        }
     }
 }

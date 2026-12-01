@@ -29,7 +29,8 @@ public class logIn {
                 try {
                     logIn window = new logIn();
                     window.frame.setVisible(true);
-                } catch (Exception e) {
+                }
+                catch (Exception e) {
                     e.printStackTrace();
                 }
             }
@@ -180,6 +181,7 @@ public class logIn {
                                 }
                             }
                         });
+                        
                     } else {
                         JOptionPane.showMessageDialog(frame, "Could not create user. Username may already exist.", "Error", JOptionPane.ERROR_MESSAGE);
                     }

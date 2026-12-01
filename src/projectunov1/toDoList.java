@@ -31,7 +31,7 @@ public class toDoList extends JFrame {
     /**
      * Default constructor for standalone preview/testing.
      */
-    public toDoList() {
+    public toDoList() {  	
         this(0);
     }
 
@@ -97,12 +97,21 @@ public class toDoList extends JFrame {
         JScrollPane scrollPane = new JScrollPane(taskList);
         scrollPane.setBounds(30, 60, 275, 280);
         contentPane.add(scrollPane);
+        // going to remove the text field and add buttons to edit or mark the task as complete!
 
         // Text field to enter new task
+        
         taskInputField = new JTextField();
         taskInputField.setBounds(30, 360, 275, 25);
         contentPane.add(taskInputField);
         taskInputField.setColumns(10);
+        
+        // gonna add edit button here
+       
+        JButton btnEditTask = new JButton("Edit Selected");
+        btnEditTask.setFont(new Font("Tahoma", Font.BOLD, 10));
+        btnEditTask.setBounds(30, 435, 130, 25);
+        contentPane.add(btnEditTask);
 
         // Add task button
         JButton btnAddTask = new JButton("Add Task");
@@ -115,8 +124,36 @@ public class toDoList extends JFrame {
         btnDeleteTask.setFont(new Font("Tahoma", Font.BOLD, 10));
         btnDeleteTask.setBounds(175, 400, 130, 25);
         contentPane.add(btnDeleteTask);
+       
+       
+        
 
         // Button listeners
+        btnEditTask.addActionListener(e ->{
+        	Tasks selectedTask = taskList.getSelectedValue();
+        	if(selectedTask == null) {
+        		JOptionPane.showMessageDialog(
+					contentPane,
+					"Please select a task to edit.",
+					"No Task Selected",
+					JOptionPane.WARNING_MESSAGE
+				);
+				return;
+        	}
+        	try {
+        		Tasks updatedTask = DatabaseConnection.getTask(selectedTask.getId(), currentUserId);
+        		if(updatedTask == null) {
+					JOptionPane.showMessageDialog(this, "Task is unavailable");
+					return;
+        		}
+        		Tasks saved = TaskCreationDialog.showEditDialog(this, currentUserId, updatedTask);
+			    if (saved != null) {
+			            taskListModel.setElementAt(saved, taskList.getSelectedIndex());
+			        }
+			    } catch (java.sql.SQLException ex) {
+			        JOptionPane.showMessageDialog(this, "Could not load the task: " + ex.getMessage());
+			    }
+        	});
         btnAddTask.addActionListener(e -> {
             Tasks created = TaskCreationDialog.showDialog(
                 this,

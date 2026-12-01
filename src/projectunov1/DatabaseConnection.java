@@ -265,10 +265,87 @@ public class DatabaseConnection {
 
         } catch (SQLException e) {
             e.printStackTrace();
+            }
         }
         
+        // adding getTasks method for editing
+        public static Tasks getTask(int taskId, int currentUserId) throws SQLException{
+            String sql = """
+                    SELECT id, title, description, priority, due_date,
+                           createdBy, assigned_to, completed
+                    FROM tasks
+                    WHERE id = ? AND (user_id = ? OR assigned_to = ?)
+                    """;
+            try(Connection conn = connect();
+            	PreparedStatement pstmt = conn.prepareStatement(sql)){
+            	pstmt.setInt(1, taskId);
+            	pstmt.setInt(2, currentUserId);
+            	pstmt.setInt(3, currentUserId);
+            	
+            	try(ResultSet rs = pstmt.executeQuery()){
+					if(!rs.next()) {
+						return null;
+					}
+		            String dueDateText = rs.getString("due_date");
+		            LocalDate dueDate = dueDateText == null || dueDateText.isBlank()
+		                    ? null
+		                    : LocalDate.parse(dueDateText);
+
+		            Tasks task = new Tasks(
+		                    rs.getString("title"),
+		                    rs.getString("description"),
+		                    rs.getInt("priority"),
+		                    dueDate,
+		                    rs.getInt("createdBy"),
+		                    rs.getInt("assigned_to"));
+		            task.setId(rs.getInt("id"));
+		            task.setCompleted(rs.getBoolean("completed"));
+		            return task;
+						
+				}
+            }
+    }
+    // gonna add update method for edit button
+    public static boolean updateTask(Tasks task, int currentUserId) throws SQLException{
+    	String sql = """
+    			UPDATE tasks
+				set title = ?, description = ?, assigned_to = ?, priority = ?, due_date = ?
+				WHERE id = ? AND user_id = ?	
+				
+    			""";
+    	try(Connection conn = connect();
+    		PreparedStatement pstmt = conn.prepareStatement(sql)){
+    		pstmt.setString(1, task.getTitle());
+    		pstmt.setString(2, task.getDescription());
+    		pstmt.setInt(3, task.getAssignedTo());
+    		pstmt.setInt(4, task.getPriority());
+    		if(task.getDueDate() != null) {
+    			
+				pstmt.setString(5, task.getDueDate().toString());
+			}
+			else {
+				pstmt.setNull(5, java.sql.Types.VARCHAR);
+    		}
+    		pstmt.setInt(6, task.getId());
+    		pstmt.setInt(7, currentUserId);
+    		return pstmt.executeUpdate() > 0;
+    	}
+    	
+    	
+    	
+    	
+    	
+    	
+    	
+    	
+    	
+    	
     }
 }
+    	
+    	
+    
+
 
 	
 
