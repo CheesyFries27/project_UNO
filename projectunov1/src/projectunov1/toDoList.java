@@ -163,7 +163,16 @@ public class toDoList extends JFrame {
         btnDeleteTask.setBounds(175, 400, 130, 25);
         contentPane.add(btnDeleteTask);
 
+     // Motivation button (secret sshhhhhh)
+        JButton btnMotivation = new JButton("MOTIVATION");
+        btnMotivation.setFont(new Font("Tahoma", Font.BOLD, 10));
+        btnMotivation.setBounds(175, 435, 130, 25);
+        contentPane.add(btnMotivation);
+        
         // Button listeners
+        
+        btnMotivation.addActionListener(e -> showMotivationOverlay(3000)); // Displays for 3 seconds
+        
         btnEditTask.addActionListener(e -> {
             Tasks selectedTask = taskList.getSelectedValue();
             if (selectedTask == null) {
@@ -242,4 +251,41 @@ public class toDoList extends JFrame {
             }
         });
     }
+    
+    private void showMotivationOverlay(int durationMs) {
+        javax.swing.ImageIcon catIcon = new javax.swing.ImageIcon("videos/cat.gif");
+        javax.swing.ImageIcon confettiIcon = new javax.swing.ImageIcon("videos/confetti.gif");
+
+        int width = Math.max(catIcon.getIconWidth(), confettiIcon.getIconWidth());
+        int height = Math.max(catIcon.getIconHeight(), confettiIcon.getIconHeight());
+
+        // Fallback size if either file isn't found
+        if (width <= 0) width = 250;
+        if (height <= 0) height = 250;
+
+        javax.swing.JLayeredPane layeredPane = new javax.swing.JLayeredPane();
+        layeredPane.setPreferredSize(new java.awt.Dimension(width, height));
+
+        // Bottom layer: cat.gif
+        javax.swing.JLabel catLabel = new javax.swing.JLabel(catIcon);
+        catLabel.setBounds(0, 0, width, height);
+        layeredPane.add(catLabel, javax.swing.JLayeredPane.DEFAULT_LAYER);
+
+        // Top layer: confetti.gif
+        javax.swing.JLabel confettiLabel = new javax.swing.JLabel(confettiIcon);
+        confettiLabel.setBounds(0, 0, width, height);
+        layeredPane.add(confettiLabel, javax.swing.JLayeredPane.PALETTE_LAYER);
+
+        javax.swing.JWindow overlay = new javax.swing.JWindow(this);
+        overlay.setBackground(new Color(0, 0, 0, 0));
+        overlay.getContentPane().add(layeredPane);
+        overlay.pack();
+        overlay.setLocationRelativeTo(this);
+        overlay.setVisible(true);
+
+        javax.swing.Timer timer = new javax.swing.Timer(durationMs, e -> overlay.dispose());
+        timer.setRepeats(false);
+        timer.start();
+    }
+    
 }
